@@ -1,0 +1,318 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #F8FAF9;
+  color: #0F172A;
+  font-family: var(--font-sans);
+  min-height: 100vh;
+}
+
+/* Ambient background blooms */
+.bg-blooms {
+  background:
+    radial-gradient(42rem 42rem at -8% -12%, rgba(167, 243, 208, 0.35), transparent 60%),
+    radial-gradient(38rem 38rem at 108% -6%, rgba(165, 243, 252, 0.30), transparent 60%),
+    radial-gradient(34rem 34rem at 50% 115%, rgba(190, 242, 219, 0.25), transparent 62%),
+    #F8FAF9;
+  background-attachment: fixed;
+}
+
+/* Liquid glass capsule */
+.glass {
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  background: rgba(255, 255, 255, 0.70);
+  border: 1px solid rgba(255, 255, 255, 0.80);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.9),
+    0 8px 32px rgba(20, 83, 45, 0.08);
+}
+
+.glass-deep {
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.95),
+    0 12px 40px rgba(20, 83, 45, 0.12);
+}
+
+/* Lime CTA aura */
+.btn-glow {
+  box-shadow: 0 4px 20px rgba(163, 230, 53, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, background-color 0.2s ease;
+}
+.btn-glow:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 28px rgba(163, 230, 53, 0.62), inset 0 1px 1px rgba(255, 255, 255, 0.6);
+}
+
+/* Transparent glass buttons */
+.btn-glass {
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.9),
+    0 2px 10px rgba(15, 23, 42, 0.05);
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.btn-glass:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.85);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.95),
+    0 6px 18px rgba(20, 83, 45, 0.09);
+}
+.btn-glass-solid {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background: rgba(20, 83, 45, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow:
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.3),
+    0 6px 20px rgba(20, 83, 45, 0.24);
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.btn-glass-solid:hover:not(:disabled) {
+  background: rgba(20, 83, 45, 0.96);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.4),
+    0 8px 24px rgba(20, 83, 45, 0.32);
+}
+
+/* Click animations: refined springy press + smooth ripple */
+.btn-press {
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.btn-press:active:not(:disabled) {
+  transform: scale(0.965);
+}
+.btn-press:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+@keyframes tap-ripple {
+  from { transform: scale(0); opacity: 0.35; }
+  to { transform: scale(3.2); opacity: 0; }
+}
+.tap-ripple {
+  animation: tap-ripple 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Flowing liquid green pill indicator */
+.liquid-pill-flow {
+  background: linear-gradient(135deg, #166534 0%, #15803d 50%, #14532d 100%);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.45),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.15),
+    0 6px 22px rgba(20, 83, 45, 0.32),
+    0 0 18px rgba(132, 204, 22, 0.22);
+  transition:
+    transform 0.44s cubic-bezier(0.34, 1.32, 0.64, 1),
+    width 0.4s cubic-bezier(0.34, 1.32, 0.64, 1),
+    height 0.36s cubic-bezier(0.34, 1.32, 0.64, 1),
+    opacity 0.2s ease;
+  will-change: transform, width, height;
+}
+
+.liquid-pill-soft {
+  background: linear-gradient(135deg, rgba(209, 250, 229, 0.92) 0%, rgba(167, 243, 208, 0.85) 100%);
+  border: 1.5px solid rgba(5, 150, 105, 0.65);
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.85),
+    0 6px 20px rgba(16, 185, 129, 0.18);
+  transition:
+    transform 0.44s cubic-bezier(0.34, 1.32, 0.64, 1),
+    width 0.4s cubic-bezier(0.34, 1.32, 0.64, 1),
+    height 0.36s cubic-bezier(0.34, 1.32, 0.64, 1),
+    opacity 0.2s ease;
+  will-change: transform, width, height;
+}
+
+/* Pulsing SOS */
+@keyframes sos-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+  50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+}
+.sos-pulse {
+  animation: sos-pulse 1.6s ease-in-out infinite;
+}
+
+/* Flashing siren banner */
+@keyframes siren-flash {
+  0%, 100% { background-color: rgba(239, 68, 68, 0.95); }
+  50% { background-color: rgba(185, 28, 28, 0.95); }
+}
+.siren-flash {
+  animation: siren-flash 1s ease-in-out infinite;
+}
+
+/* Double-tap heart pop */
+@keyframes heart-pop {
+  0% { transform: scale(0.3) rotate(-12deg); opacity: 0; }
+  40% { transform: scale(1.25) rotate(4deg); opacity: 1; }
+  70% { transform: scale(0.95) rotate(-2deg); opacity: 1; }
+  100% { transform: scale(1.05) rotate(0deg); opacity: 0; }
+}
+.heart-pop {
+  animation: heart-pop 1s ease-out forwards;
+}
+
+/* Pin glow on radar */
+@keyframes pin-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+  50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+}
+.pin-glow {
+  animation: pin-glow 2s ease-in-out infinite;
+}
+
+@keyframes pin-glow-amber {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); }
+  50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+}
+.pin-glow-amber {
+  animation: pin-glow-amber 2.4s ease-in-out infinite;
+}
+
+/* Card enter */
+@keyframes rise-in {
+  from { transform: translateY(14px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.rise-in {
+  animation: rise-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Modal backdrop fade */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.fade-in {
+  animation: fade-in 0.2s ease-out both;
+}
+
+@keyframes scale-up {
+  from { transform: scale(0.94) translateY(12px); opacity: 0; }
+  to { transform: scale(1) translateY(0); opacity: 1; }
+}
+.scale-up {
+  animation: scale-up 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Podium shimmer */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.shimmer {
+  background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.55) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: shimmer 3.2s linear infinite;
+}
+
+::selection {
+  background: rgba(163, 230, 53, 0.4);
+}
+
+/* Scrollbar polish */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(20, 83, 45, 0.18);
+  border-radius: 999px;
+  border: 3px solid #F8FAF9;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(20, 83, 45, 0.3); }
+
+/* Dark Mode Theme */
+html.dark body {
+  background-color: #090D16;
+  color: #F1F5F9;
+}
+html.dark .bg-blooms {
+  background:
+    radial-gradient(42rem 42rem at -8% -12%, rgba(16, 185, 129, 0.16), transparent 60%),
+    radial-gradient(38rem 38rem at 108% -6%, rgba(6, 182, 212, 0.14), transparent 60%),
+    radial-gradient(34rem 34rem at 50% 115%, rgba(20, 83, 45, 0.18), transparent 62%),
+    #090D16;
+  background-attachment: fixed;
+}
+html.dark .glass {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.12),
+    0 8px 32px rgba(0, 0, 0, 0.45);
+}
+html.dark .glass-deep {
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.14),
+    0 14px 44px rgba(0, 0, 0, 0.6);
+}
+html.dark .btn-glass {
+  background: rgba(30, 41, 59, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #E2E8F0;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.1),
+    0 2px 10px rgba(0, 0, 0, 0.25);
+}
+html.dark .btn-glass:hover:not(:disabled) {
+  background: rgba(51, 65, 85, 0.8);
+  color: #FFFFFF;
+}
+html.dark .text-slate-900 { color: #F8FAFC !important; }
+html.dark .text-slate-800 { color: #E2E8F0 !important; }
+html.dark .text-slate-700 { color: #CBD5E1 !important; }
+html.dark .text-slate-600 { color: #94A3B8 !important; }
+html.dark .text-slate-500 { color: #94A3B8 !important; }
+html.dark .text-emerald-700 { color: #34D399 !important; }
+html.dark .text-emerald-800 { color: #6EE7B7 !important; }
+html.dark .bg-white\/90,
+html.dark .bg-white\/85,
+html.dark .bg-white\/80,
+html.dark .bg-white\/70,
+html.dark .bg-white\/50,
+html.dark .bg-white\/40 {
+  background-color: rgba(30, 41, 59, 0.78) !important;
+  color: #F1F5F9;
+}
+html.dark .bg-slate-50,
+html.dark .bg-slate-100 {
+  background-color: rgba(30, 41, 59, 0.85) !important;
+  color: #E2E8F0;
+}
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-white\/70,
+html.dark .border-white\/80,
+html.dark .border-white\/90 {
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+html.dark input,
+html.dark textarea {
+  color: #F8FAFC !important;
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-color: #090D16;
+}
