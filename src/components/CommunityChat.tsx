@@ -7,7 +7,7 @@ import { TapButton, LiquidPill, useLiquidFlow, timeAgo } from './ui';
 const QUICK_EMOJIS = ['👍', '🔥', '❤️', '🎉'];
 
 export function CommunityChat() {
-  const { chatMessages, sendChatMessage, reactChatMessage } = useApp();
+  const { chatMessages, sendChatMessage, reactChatMessage, currentUser } = useApp();
   const [activeChannel, setActiveChannel] = useState(CHAT_CHANNELS[0].id);
   const [draft, setDraft] = useState('');
   const listEndRef = useRef<HTMLDivElement>(null);
@@ -83,7 +83,7 @@ export function CommunityChat() {
         {/* Messages Stream */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
           {messages.map((msg, idx) => {
-            const isMe = msg.author === 'Priya Sharma';
+            const isMe = msg.author === (currentUser?.name || 'Priya Sharma');
             return (
               <div
                 key={msg.id}

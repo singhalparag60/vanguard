@@ -1,5 +1,17 @@
 export type Role = 'student' | 'dispatcher';
 
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  campusId: string;
+  department: string;
+  avatarColor: string;
+  trustScore: number;
+  points: number;
+}
+
 export type Category =
   | 'sanitation'
   | 'security'

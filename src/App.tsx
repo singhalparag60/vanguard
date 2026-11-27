@@ -9,6 +9,7 @@ import { CampusFeed } from './components/CampusFeed';
 import { Leaderboard } from './components/Leaderboard';
 import { HotspotRadar } from './components/HotspotRadar';
 import { CommunityChat } from './components/CommunityChat';
+import { LoginScreen } from './components/LoginScreen';
 
 type Tab = 'issues' | 'feed' | 'leaderboard' | 'radar' | 'desk' | 'chat';
 
@@ -97,10 +98,18 @@ function Shell() {
   );
 }
 
+function RootContent() {
+  const { currentUser } = useApp();
+  if (!currentUser) {
+    return <LoginScreen />;
+  }
+  return <Shell />;
+}
+
 export default function App() {
   return (
     <AppProvider>
-      <Shell />
+      <RootContent />
     </AppProvider>
   );
 }

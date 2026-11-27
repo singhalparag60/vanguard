@@ -205,7 +205,7 @@ function IncidentCard({ inc, idx, onVouch }: { inc: Incident; idx: number; onVou
 const STEPS = ['Photo', 'Category', 'Location', 'Privacy'];
 
 function ReportModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { addIncident } = useApp();
+  const { addIncident, currentUser } = useApp();
   const [step, setStep] = useState(0);
   const [file, setFile] = useState<string | null>(null);
   const [category, setCategory] = useState<Category>('sanitation');
@@ -261,7 +261,7 @@ function ReportModal({ open, onClose }: { open: boolean; onClose: () => void }) 
       description: ai.aiReason,
       category: ai.category,
       location: finalLocation,
-      reporter: anonymous ? 'Anonymous' : 'Priya Sharma',
+      reporter: anonymous ? 'Anonymous' : (currentUser?.name || 'Vanguard Member'),
       anonymous,
       photoUrl: file,
       photoHue: CATEGORY_META[ai.category].hue,
@@ -428,7 +428,7 @@ function ReportModal({ open, onClose }: { open: boolean; onClose: () => void }) 
             </div>
           </TapButton>
           <div className="text-xs text-slate-500 bg-slate-50 rounded-xl p-3 border border-slate-100">
-            Reporting as: <span className="font-bold text-slate-700">{anonymous ? 'Anonymous' : 'Priya Sharma'}</span> at{' '}
+            Reporting as: <span className="font-bold text-slate-700">{anonymous ? 'Anonymous' : (currentUser?.name || 'Vanguard Member')}</span> at{' '}
             <span className="font-bold text-slate-700">{finalLocation}</span> under{' '}
             <span className="font-bold text-slate-700">{CATEGORY_META[category].label}</span>
           </div>

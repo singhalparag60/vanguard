@@ -15,6 +15,8 @@ import type {
   Category,
   ChatMessage,
   AppNotification,
+  User,
+  Role,
 } from '../types';
 import {
   SEED_INCIDENTS,
@@ -23,8 +25,42 @@ import {
   SEED_CHAT_MESSAGES,
 } from '../data';
 import { getSavedGeminiKey } from '../services/geminiAiService';
+import { sendTicketToZapier } from '../services/zapierService';
 
 const STORAGE_KEY = 'civicpulse-state-v2';
+export const CURRENT_USER_KEY = 'vanguard_current_user';
+export const USERS_DB_KEY = 'vanguard_users_db';
+
+export interface StoredUser extends User {
+  password?: string;
+}
+
+export const DEMO_USERS: StoredUser[] = [
+  {
+    id: 'user-student-1',
+    name: 'Priya Sharma',
+    email: 'student@vanguard.edu',
+    password: 'password123',
+    role: 'student',
+    campusId: 'VG-2048',
+    department: 'B.Tech Computer Science',
+    avatarColor: 'from-amber-400 to-orange-500',
+    trustScore: 100,
+    points: 1420,
+  },
+  {
+    id: 'user-dispatcher-1',
+    name: 'Officer Vikram Rao',
+    email: 'dispatcher@vanguard.edu',
+    password: 'password123',
+    role: 'dispatcher',
+    campusId: 'VG-DISP-01',
+    department: 'Campus Safety & Emergency Dispatch',
+    avatarColor: 'from-emerald-500 to-teal-700',
+    trustScore: 100,
+    points: 2850,
+  },
+];
 
 export function levelFor(score: number): 'P0' | 'P1' | 'P2' {
   if (score >= 90) return 'P0';
@@ -79,6 +115,11 @@ interface PersistedState {
 }
 
 interface AppContextValue extends PersistedState {
+  currentUser: User | null;
+  login: (email: string, password?: string) => { ok: boolean; error?: string };
+  signup: (data: { name: string; email: string; password?: string; role: Role; department: string }) => { ok: boolean; error?: string };
+  logout: () => void;
+  loginAsDemo: (role: Role) => void;
   addIncident: (
     input: Omit<Incident, 'id' | 'timestamp' | 'vouches' | 'mergedReports' | 'resolved' | 'level' | 'assignedTo'> & {
       level?: Incident['level'];
@@ -183,10 +224,165 @@ function load(): PersistedState {
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
+  const [currentUser, setCurrentUser] = useState<User | null>(() => {
+    try {
+      const raw = localStorage.getItem(CURRENT_USER_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {
+      // ignore
+    }
+    return null;
+  });
+
+  const [usersDb, setUsersDb] = useState<StoredUser[]>(() => {
+    try {
+      const raw = localStorage.getItem(USERS_DB_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return DEMO_USERS;
+  });
+
   const [state, setState] = useState<PersistedState>(load);
   const [sosTriggered, setSosTriggered] = useState(false);
   const [latestToast, setLatestToast] = useState<AppNotification | null>(null);
   const [aiKeyActive, setAiKeyActive] = useState(() => Boolean(getSavedGeminiKey()));
+
+  const saveUsersDb = (newDb: StoredUser[]) => {
+    setUsersDb(newDb);
+    try {
+      localStorage.setItem(USERS_DB_KEY, JSON.stringify(newDb));
+    } catch {
+      // ignore
+    }
+  };
+
+  const login = useCallback(
+    (email: string, password?: string) => {
+      const trimmedEmail = email.trim().toLowerCase();
+      const user = usersDb.find((u) => u.email.toLowerCase() === trimmedEmail);
+      if (!user) {
+        return { ok: false, error: 'No account found with this email. Please sign up or select a Demo account.' };
+      }
+      if (user.password && password && user.password !== password) {
+        return { ok: false, error: 'Incorrect password. Try "password123" or use 1-Click Demo Login.' };
+      }
+      const cleanUser: User = {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        campusId: user.campusId,
+        department: user.department,
+        avatarColor: user.avatarColor,
+        trustScore: user.trustScore,
+        points: user.points,
+      };
+      setCurrentUser(cleanUser);
+      try {
+        localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(cleanUser));
+      } catch {
+        // ignore
+      }
+      setState((s) => ({ ...s, role: cleanUser.role, myPoints: cleanUser.points }));
+      return { ok: true };
+    },
+    [usersDb],
+  );
+
+  const signup = useCallback(
+    (data: { name: string; email: string; password?: string; role: Role; department: string }) => {
+      const trimmedEmail = data.email.trim().toLowerCase();
+      if (!data.name.trim() || !trimmedEmail) {
+        return { ok: false, error: 'Please enter your full name and campus email.' };
+      }
+      if (usersDb.some((u) => u.email.toLowerCase() === trimmedEmail)) {
+        return { ok: false, error: 'An account with this email already exists. Please sign in.' };
+      }
+      const avatarGradients = [
+        'from-amber-400 to-orange-500',
+        'from-emerald-500 to-teal-700',
+        'from-cyan-500 to-blue-600',
+        'from-purple-500 to-pink-500',
+        'from-rose-500 to-red-600',
+        'from-violet-500 to-indigo-700',
+      ];
+      const randomAvatar = avatarGradients[Math.floor(Math.random() * avatarGradients.length)];
+      const randomCampusId = `VG-${Math.floor(1000 + Math.random() * 9000)}`;
+
+      const newUser: StoredUser = {
+        id: `user-${Date.now()}`,
+        name: data.name.trim(),
+        email: trimmedEmail,
+        password: data.password || 'password123',
+        role: data.role,
+        campusId: randomCampusId,
+        department: data.department.trim() || (data.role === 'dispatcher' ? 'Campus Safety Dispatch' : 'General Campus Resident'),
+        avatarColor: randomAvatar,
+        trustScore: 100,
+        points: data.role === 'dispatcher' ? 2500 : 500,
+      };
+
+      const newDb = [...usersDb, newUser];
+      saveUsersDb(newDb);
+
+      const cleanUser: User = {
+        id: newUser.id,
+        name: newUser.name,
+        email: newUser.email,
+        role: newUser.role,
+        campusId: newUser.campusId,
+        department: newUser.department,
+        avatarColor: newUser.avatarColor,
+        trustScore: newUser.trustScore,
+        points: newUser.points,
+      };
+      setCurrentUser(cleanUser);
+      try {
+        localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(cleanUser));
+      } catch {
+        // ignore
+      }
+      setState((s) => ({ ...s, role: cleanUser.role, myPoints: cleanUser.points }));
+      return { ok: true };
+    },
+    [usersDb],
+  );
+
+  const logout = useCallback(() => {
+    setCurrentUser(null);
+    try {
+      localStorage.removeItem(CURRENT_USER_KEY);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const loginAsDemo = useCallback((demoRole: Role) => {
+    const demo = DEMO_USERS.find((u) => u.role === demoRole) || DEMO_USERS[0];
+    const cleanUser: User = {
+      id: demo.id,
+      name: demo.name,
+      email: demo.email,
+      role: demo.role,
+      campusId: demo.campusId,
+      department: demo.department,
+      avatarColor: demo.avatarColor,
+      trustScore: demo.trustScore,
+      points: demo.points,
+    };
+    setCurrentUser(cleanUser);
+    try {
+      localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(cleanUser));
+    } catch {
+      // ignore
+    }
+    setState((s) => ({ ...s, role: cleanUser.role, myPoints: cleanUser.points }));
+  }, []);
 
   const refreshAiStatus = useCallback(() => {
     setAiKeyActive(Boolean(getSavedGeminiKey()));
@@ -225,26 +421,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
       read: false,
     };
     pushToast(notif);
+    setCurrentUser((curr) => {
+      if (!curr) return null;
+      const updated = { ...curr, points: curr.points + earned };
+      try {
+        localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(updated));
+      } catch {
+        // ignore
+      }
+      return updated;
+    });
+    const newIncidentItem: Incident = {
+      ...input,
+      id: `inc-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      vouches: 0,
+      mergedReports: 0,
+      resolved: false,
+      level,
+      urgencyScore: score,
+      assignedTo: dept,
+    };
+
+    // Trigger Zapier Webhook automation if configured
+    sendTicketToZapier(newIncidentItem, currentUser).catch(() => {});
+
     setState((s) => ({
       ...s,
       myPoints: s.myPoints + earned,
       notifications: [notif, ...(s.notifications || [])],
-      incidents: [
-        {
-          ...input,
-          id: `inc-${Date.now()}`,
-          timestamp: new Date().toISOString(),
-          vouches: 0,
-          mergedReports: 0,
-          resolved: false,
-          level,
-          urgencyScore: score,
-          assignedTo: dept,
-        },
-        ...s.incidents,
-      ],
+      incidents: [newIncidentItem, ...s.incidents],
     }));
-  }, [pushToast]);
+  }, [pushToast, currentUser]);
 
   const vouchIncident = useCallback((id: string) => {
     setState((s) => {
@@ -261,6 +469,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const bumped = incidents.find((i) => i.id === id);
       const already = s.incidents.find((i) => i.id === id);
       const gained = bumped && already && bumped.vouches > already.vouches ? 5 : 0;
+      if (gained > 0) {
+        setCurrentUser((curr) => {
+          if (!curr) return null;
+          const updated = { ...curr, points: curr.points + gained };
+          try {
+            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(updated));
+          } catch {
+            // ignore
+          }
+          return updated;
+        });
+      }
       return { ...s, incidents, myPoints: s.myPoints + gained };
     });
   }, []);
@@ -378,10 +598,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const setRole = useCallback((role: 'student' | 'dispatcher') => {
     setState((s) => ({ ...s, role }));
+    setCurrentUser((curr) => {
+      if (!curr) return null;
+      const updated = { ...curr, role };
+      try {
+        localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(updated));
+      } catch {
+        // ignore
+      }
+      return updated;
+    });
   }, []);
 
   const sendChatMessage = useCallback((channel: string, text: string) => {
     if (!text.trim()) return;
+    const authorName = currentUser?.name || 'Vanguard Member';
+    const authorAvatar = currentUser?.avatarColor || 'bg-amber-500';
     setState((s) => ({
       ...s,
       chatMessages: [
@@ -389,8 +621,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         {
           id: `msg-${Date.now()}`,
           channel,
-          author: 'Priya Sharma',
-          avatarColor: 'bg-amber-500',
+          author: authorName,
+          avatarColor: authorAvatar,
           roleBadge: s.role === 'dispatcher' ? 'Dispatcher' : '#3 Guardian',
           text: text.trim(),
           timestamp: new Date().toISOString(),
@@ -398,7 +630,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         },
       ],
     }));
-  }, []);
+  }, [currentUser]);
 
   const reactChatMessage = useCallback((msgId: string, emoji: string) => {
     setState((s) => ({
@@ -459,6 +691,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AppContextValue>(
     () => ({
       ...state,
+      currentUser,
+      login,
+      signup,
+      logout,
+      loginAsDemo,
       addIncident,
       vouchIncident,
       resolveIncident,
@@ -482,7 +719,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       aiKeyActive,
       refreshAiStatus,
     }),
-    [state, addIncident, vouchIncident, resolveIncident, dispatchAction, toggleLike, addComment, addPost, claimQuest, sendChatMessage, reactChatMessage, setRole, sosTriggered, triggerSos, stopSos, setSirenSilenced, toggleDarkMode, markNotificationsRead, latestToast, dismissToast, aiKeyActive, refreshAiStatus],
+    [state, currentUser, login, signup, logout, loginAsDemo, addIncident, vouchIncident, resolveIncident, dispatchAction, toggleLike, addComment, addPost, claimQuest, sendChatMessage, reactChatMessage, setRole, sosTriggered, triggerSos, stopSos, setSirenSilenced, toggleDarkMode, markNotificationsRead, latestToast, dismissToast, aiKeyActive, refreshAiStatus],
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

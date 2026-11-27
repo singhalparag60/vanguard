@@ -39,7 +39,7 @@ export function CampusFeed() {
 }
 
 function FeedCard({ post, idx }: { post: SocialPost; idx: number }) {
-  const { toggleLike, addComment } = useApp();
+  const { toggleLike, addComment, currentUser } = useApp();
   const [burst, setBurst] = useState(false);
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState('');
@@ -58,7 +58,7 @@ function FeedCard({ post, idx }: { post: SocialPost; idx: number }) {
   const submitComment = (e: FormEvent) => {
     e.preventDefault();
     if (!commentText.trim()) return;
-    addComment(post.id, 'Priya Sharma', commentText.trim());
+    addComment(post.id, currentUser?.name || 'Vanguard Member', commentText.trim());
     setCommentText('');
   };
 
@@ -135,7 +135,7 @@ function FeedCard({ post, idx }: { post: SocialPost; idx: number }) {
 }
 
 function ShareModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { addPost } = useApp();
+  const { addPost, currentUser } = useApp();
   const [caption, setCaption] = useState('');
   const [tag, setTag] = useState('Library Lawn');
   const [photo, setPhoto] = useState<string | null>(null);
@@ -144,10 +144,10 @@ function ShareModal({ open, onClose }: { open: boolean; onClose: () => void }) {
 
   const submit = () => {
     addPost({
-      author: 'Priya Sharma',
+      author: currentUser?.name || 'Vanguard Member',
       caption: caption.trim() || 'Sharing a campus moment.',
       campusTag: tag,
-      avatarColor: 'bg-amber-500',
+      avatarColor: currentUser?.avatarColor || 'bg-amber-500',
       photoUrl: photo,
       photoHue: hue,
     });
